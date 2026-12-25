@@ -4,7 +4,7 @@ const express = require('express');
 
 const { PORT, PUBLIC_BASE_URL, SESSION_TTL_HOURS, DEMO_TTL_HOURS, TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, ADMIN_PASSWORD } = require('./config');
 const { createRoom, getRoom, closeRoom, publicPlayers, listRoomsForAdmin } = require('./rooms');
-const { getPack, cardForHost, resolveAsset } = require('./pack');
+const { getPack, cardForHost, mediaUrl, resolveAsset } = require('./pack');
 const { createSession, destroySession, isAuthed, requireAdmin } = require('./adminAuth');
 const { getSettings, setSettings } = require('./settings');
 const ws = require('./ws');
@@ -112,7 +112,7 @@ app.get('/api/rooms/:code/pack', (req, res) => {
     }
     return full;
   });
-  const final = { ...pack.final };
+  const final = { ...pack.final, mediaUrl: mediaUrl(pack.final.asset) };
   if (room.demo) { delete final.answer; delete final.note; delete final.source; delete final.credit; }
   const links = roomLinks(room);
   res.json({ ...pack, cards, final, demo: !!room.demo, playerBotDeepLink: links.playerBotDeepLink, playerSeatBotLinks: links.playerSeatBotLinks, hostBotDeepLink: links.hostBotDeepLink });

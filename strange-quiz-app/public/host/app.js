@@ -176,7 +176,9 @@ function question() {
 
 function finalView() {
   const f = pack.final;
-  return header() + `<div class="eyebrow">Последний вопрос</div><h1>Всё на кону.</h1>${state.finalStage === 0 ? `<div class="panel"><h2>Ставки — до вопроса</h2><p class="muted">Каждый записывает ставку на бумаге и прячет её.</p>${state.players.map((p, i) => `<div class="wager-row"><span>${esc(p.name)} · ${p.score}</span><input id="wager${i}" type="number" min="0" max="${Math.max(0, p.score)}" value="${Math.min(state.wagers[i] || 0, Math.max(0, p.score))}"><small class="muted">0…${Math.max(0, p.score)}</small></div>`).join('')}<button data-action="startFinal" class="primary">Ставки приняты. Открыть вопрос</button></div>` : `<div class="question-stage"><div class="question">${esc(f.question)}</div></div>${state.finalStage >= 2 ? `${pack.demo ? '<p class="muted">В демо правильный ответ скрыт. Отметьте ответы игроков и подведите итоги.</p>' : `<div class="answer">${esc(f.answer)}</div>`}${state.players.map((p, i) => `<label><input type="checkbox" id="fc${i}" ${state.finalCorrect[i] ? 'checked' : ''} ${state.finalApplied ? 'disabled' : ''}> ${esc(p.name)} ответил верно${state.finalApplied ? ' · ставка ' + state.wagers[i] : ''}</label>`).join('')}<div class="toolbar"><button class="primary" data-action="settle" ${state.finalApplied ? 'disabled' : ''}>Подвести итоги</button></div>${state.finalApplied ? `<div class="panel"><h2>${winnerText()}</h2></div>` : ''}` : `<button class="primary" data-action="finalReveal">${pack.demo ? 'Перейти к оценке ответов' : 'Все написали — показать ответ'}</button>`}`}<div class="toolbar"><button data-action="back">К табло</button></div>${scores()}`;
+  const media = f.mediaUrl ? mediaHTML(f, false) : '';
+  const hostNote = !pack.demo && (f.note || f.answer) ? `<details><summary>Подсказка ведущему · финал</summary>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}${f.answer ? `<p class="note"><b>Ответ:</b> ${esc(f.answer)}</p>` : ''}</details>` : '';
+  return header() + `<div class="eyebrow">Последний вопрос</div><h1>Всё на кону.</h1>${state.finalStage === 0 ? `<div class="panel"><h2>Ставки — до вопроса</h2><p class="muted">Каждый записывает ставку на бумаге и прячет её.</p>${state.players.map((p, i) => `<div class="wager-row"><span>${esc(p.name)} · ${p.score}</span><input id="wager${i}" type="number" min="0" max="${Math.max(0, p.score)}" value="${Math.min(state.wagers[i] || 0, Math.max(0, p.score))}"><small class="muted">0…${Math.max(0, p.score)}</small></div>`).join('')}<button data-action="startFinal" class="primary">Ставки приняты. Открыть вопрос</button></div>` : `<div class="question-stage">${media}${f.question ? `<div class="question">${esc(f.question)}</div>` : ''}</div>${state.finalStage >= 2 ? `${pack.demo ? '<p class="muted">В демо правильный ответ скрыт. Отметьте ответы игроков и подведите итоги.</p>' : `<div class="answer">${esc(f.answer)}</div>`}${state.players.map((p, i) => `<label><input type="checkbox" id="fc${i}" ${state.finalCorrect[i] ? 'checked' : ''} ${state.finalApplied ? 'disabled' : ''}> ${esc(p.name)} ответил верно${state.finalApplied ? ' · ставка ' + state.wagers[i] : ''}</label>`).join('')}<div class="toolbar"><button class="primary" data-action="settle" ${state.finalApplied ? 'disabled' : ''}>Подвести итоги</button></div>${state.finalApplied ? `<div class="panel"><h2>${winnerText()}</h2></div>` : ''}` : `<button class="primary" data-action="finalReveal">${pack.demo ? 'Перейти к оценке ответов' : 'Все написали — показать ответ'}</button>`}${hostNote}<div class="toolbar"><button data-action="back">К табло</button></div>`}${scores()}`;
 }
 function winnerText() { const best = Math.max(...state.players.map((p) => p.score)), w = state.players.filter((p) => p.score === best); return (w.length === 1 ? 'Победитель: ' : 'Ничья: ') + w.map((p) => esc(p.name)).join(', '); }
 
@@ -192,21 +194,24 @@ function stopTimer() { clearInterval(timer); timer = null; }
 
 function publicData() {
   const c = card(), waiting = !!((c?.secret || (c?.modifier && MODIFIERS[c.modifier].setup === 'target')) && state.recipient === null), isQ = state.view === 'question' && !waiting;
+  const isFinalQuestion = state.view === 'final' && state.finalStage > 0;
   const isShlakoblockun = c?.category === 'Шлакоблокунь';
   const modifierText = isQ && c?.modifier ? MODIFIERS[c.modifier].desc(state, state.opener, state.recipient, c, state.modifierDirection) : null;
   const questionOpen = isQ && !!c && !c.modifier;
   return {
     round: state.round, players: state.players, buzz: state.buzz, view: state.view, board: boardHTML(), waiting,
     waitingModifier: !!(waiting && c?.modifier),
-    questionOpen, canBuzzSeats: state.players.map((_, i) => !!(questionOpen && state.buzz === null && !state.resolved && !state.tried.includes(i) && (!c.secret || state.recipient === i))),
+    questionOpen: isFinalQuestion || questionOpen, canBuzzSeats: state.players.map((_, i) => !!(!isFinalQuestion && questionOpen && state.buzz === null && !state.resolved && !state.tried.includes(i) && (!c?.secret || state.recipient === i))),
     modifier: isQ ? !!c?.modifier : false, modifierLabel: isQ && c?.modifier ? MODIFIERS[c.modifier].label : null,
     modifierText, modifierApplied: isQ && c?.modifier ? state.effectApplied : null,
-    question: state.view === 'final' && state.finalStage > 0 ? pack.final.question : isQ && !c?.modifier && c?.category !== 'Шлакоблокунь' ? c?.question : null,
-    answer: state.view === 'final' && state.finalStage >= 2 ? pack.final.answer : isQ && !c?.modifier && state.reveal ? c?.answer : null,
-    media: isQ && !c?.modifier && c?.media ? mediaSrc(c) : null, mediaType: c?.media, category: c?.category, value: c?.value,
-    instruction: isQ && !isShlakoblockun ? c?.instruction : null, aspect: isQ ? c?.aspect : null, crop: isQ ? c?.crop : null, masks: isQ ? c?.masks : null,
-    revealed: isQ && state.reveal,
-    choices: isQ ? c?.choices : null, finalApplied: state.finalApplied, winner: state.finalApplied ? winnerText() : null,
+    question: isFinalQuestion ? null : isQ && !c?.modifier && c?.category !== 'Шлакоблокунь' ? c?.question : null,
+    answer: isFinalQuestion ? state.finalStage >= 2 ? pack.final.answer : null : isQ && !c?.modifier && state.reveal ? c?.answer : null,
+    media: isFinalQuestion ? pack.final.mediaUrl : isQ && !c?.modifier && c?.media ? mediaSrc(c) : null,
+    mediaType: isFinalQuestion ? pack.final.media : c?.media, category: isFinalQuestion ? 'Шлакоблокунь' : c?.category, value: c?.value,
+    instruction: isFinalQuestion ? null : isQ && !isShlakoblockun ? c?.instruction : null,
+    aspect: isFinalQuestion ? pack.final.aspect : isQ ? c?.aspect : null, crop: isFinalQuestion ? pack.final.crop : isQ ? c?.crop : null, masks: isFinalQuestion ? pack.final.masks : isQ ? c?.masks : null,
+    revealed: isFinalQuestion ? state.finalStage >= 2 : isQ && state.reveal,
+    choices: isFinalQuestion ? null : isQ ? c?.choices : null, finalApplied: state.finalApplied, winner: state.finalApplied ? winnerText() : null,
     timerSeconds: timer ? seconds : null, tried: state.tried,
   };
 }
