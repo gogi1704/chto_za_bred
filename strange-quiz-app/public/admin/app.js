@@ -77,14 +77,14 @@ function dashboard() {
     <div class="row create-row">
       <div><label>Часов доступа</label><input id="hours" type="number" value="12" min="1" max="72"></div>
       <button class="primary" id="createBtn">+ Создать стол</button>
-      <button class="quiet" id="createDemoBtn">Создать демо · ответы скрыты</button>
+      <button id="createDemoBtn">Создать демо · ответы скрыты</button>
     </div>
-    <div class="panel">
+    <div class="panel table-panel"><div class="table-scroll">
       <table class="admin-table">
         <thead><tr><th>Комната</th><th>Источник</th><th>Создана</th><th>Осталось</th><th>Ведущий</th><th>Игроки</th><th></th></tr></thead>
         <tbody id="roomsBody"><tr><td colspan="7" class="muted">Загрузка…</td></tr></tbody>
       </table>
-    </div>`;
+    </div></div>`;
   $('#logoutBtn').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST' }); clearInterval(pollTimer); loginView(); };
   fetch('/api/admin/config').then((r) => r.json()).then((cfg) => {
     const box = $('#integrationStatus');
