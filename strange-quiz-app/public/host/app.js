@@ -192,6 +192,7 @@ function stopTimer() { clearInterval(timer); timer = null; }
 
 function publicData() {
   const c = card(), waiting = !!((c?.secret || (c?.modifier && MODIFIERS[c.modifier].setup === 'target')) && state.recipient === null), isQ = state.view === 'question' && !waiting;
+  const isShlakoblockun = c?.category === 'Шлакоблокунь';
   const modifierText = isQ && c?.modifier ? MODIFIERS[c.modifier].desc(state, state.opener, state.recipient, c, state.modifierDirection) : null;
   const questionOpen = isQ && !!c && !c.modifier;
   return {
@@ -203,7 +204,7 @@ function publicData() {
     question: state.view === 'final' && state.finalStage > 0 ? pack.final.question : isQ && !c?.modifier && c?.category !== 'Шлакоблокунь' ? c?.question : null,
     answer: state.view === 'final' && state.finalStage >= 2 ? pack.final.answer : isQ && !c?.modifier && state.reveal ? c?.answer : null,
     media: isQ && !c?.modifier && c?.media ? mediaSrc(c) : null, mediaType: c?.media, category: c?.category, value: c?.value,
-    instruction: isQ ? c?.instruction : null, aspect: isQ ? c?.aspect : null, crop: isQ ? c?.crop : null, masks: isQ ? c?.masks : null,
+    instruction: isQ && !isShlakoblockun ? c?.instruction : null, aspect: isQ ? c?.aspect : null, crop: isQ ? c?.crop : null, masks: isQ ? c?.masks : null,
     revealed: isQ && state.reveal,
     choices: isQ ? c?.choices : null, finalApplied: state.finalApplied, winner: state.finalApplied ? winnerText() : null,
     timerSeconds: timer ? seconds : null, tried: state.tried,
