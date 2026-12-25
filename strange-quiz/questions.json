@@ -1430,9 +1430,9 @@
   ],
   "final": {
     "question": "Финальный тройной «Шлакоблокунь»: что получилось?",
-    "answer": "Сороканистраница",
+    "answer": "Богомолокобра",
     "time": "0:00",
-    "note": "Сорока + канистра + страница. Ответ образуется с наложением общих частей: Сороканистраница.",
+    "note": "Богомол + молоко + кобра.",
     "asset": "hybrid-20",
     "assetLabel": "hybrid-20",
     "media": "image",
@@ -1441,7 +1441,7 @@
     "source": "Built-in Imagegen",
     "credit": "Иллюстрация для игры · Imagegen",
     "mediaOrigin": "generated",
-    "revision": 1
+    "revision": 2
   },
   "unassigned": []
 }
