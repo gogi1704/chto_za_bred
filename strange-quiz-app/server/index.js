@@ -11,8 +11,10 @@ const ws = require('./ws');
 const bot = require('./bot');
 
 function roomLinks(room) {
-  const botBase = TELEGRAM_BOT_USERNAME ? `https://t.me/${TELEGRAM_BOT_USERNAME}` : null;
+  const botUsername = TELEGRAM_BOT_USERNAME.replace(/^@/, '');
+  const botBase = botUsername ? `https://t.me/${botUsername}` : null;
   const playerBotDeepLink = botBase ? `${botBase}?start=p${room.code}` : null;
+  const playerSeatBotLinks = botBase ? Array.from({ length: 6 }, (_, index) => `${botBase}?start=p${room.code}_${index}`) : null;
   const hostBotDeepLink = botBase ? `${botBase}?start=h${room.code}_${room.hostToken}` : null;
   return {
     code: room.code,
@@ -24,6 +26,7 @@ function roomLinks(room) {
     demo: !!room.demo,
     botDeepLink: playerBotDeepLink,
     playerBotDeepLink,
+    playerSeatBotLinks,
     hostBotDeepLink,
   };
 }
@@ -111,7 +114,8 @@ app.get('/api/rooms/:code/pack', (req, res) => {
   });
   const final = { ...pack.final };
   if (room.demo) { delete final.answer; delete final.note; delete final.source; delete final.credit; }
-  res.json({ ...pack, cards, final, demo: !!room.demo });
+  const links = roomLinks(room);
+  res.json({ ...pack, cards, final, demo: !!room.demo, playerBotDeepLink: links.playerBotDeepLink, playerSeatBotLinks: links.playerSeatBotLinks });
 });
 
 const server = http.createServer(app);

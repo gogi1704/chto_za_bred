@@ -5,9 +5,10 @@ const { resolveAsset } = require('./pack');
 
 let botInstance = null;
 
-function miniAppUrl(code) {
+function miniAppUrl(code, seat = null) {
   const u = new URL('/miniapp/', PUBLIC_BASE_URL);
   if (code) u.searchParams.set('code', code);
+  if (Number.isInteger(seat) && seat >= 0 && seat < 6) u.searchParams.set('seat', String(seat));
   return u.toString();
 }
 
@@ -20,13 +21,13 @@ function hostAppUrl(room) {
 
 const WELCOME_ASSET = 'hybrid-01'; // котелевизор — сразу задаёт тон игры
 
-async function greetRoom(ctx, code, role = 'player', token = '') {
+async function greetRoom(ctx, code, role = 'player', token = '', seat = null) {
   const room = getRoom(code);
   if (!room) { await ctx.reply(`Комната ${code} не найдена или доступ уже истёк. Уточни код у ведущего — он виден у него на экране.`); return; }
 
   if (role === 'host' && token !== room.hostToken) { await ctx.reply('Ссылка ведущего недействительна. Попроси администратора выдать новую.'); return; }
   const isHost = role === 'host';
-  const kb = new InlineKeyboard().webApp(isHost ? '🎙 Открыть панель ведущего' : '🔴 Открыть баззер', isHost ? hostAppUrl(room) : miniAppUrl(code));
+  const kb = new InlineKeyboard().webApp(isHost ? '🎙 Открыть панель ведущего' : '🔴 Открыть баззер', isHost ? hostAppUrl(room) : miniAppUrl(code, seat));
   const caption = isHost
     ? `Комната ${code} готова.\n\nЭта ссылка привязывает панель ведущего к твоему Telegram ID. При следующем входе состояние игры и места игроков восстановятся.`
     : `Комната ${code} на месте.\n\nЭто твой персональный баззер. Как только ведущий откроет вопрос — жми кнопку первым. Твоё место сохранится за Telegram ID.`;
@@ -59,9 +60,9 @@ function start() {
       return;
     }
     const hostMatch = payload.match(/^h([A-Z0-9]{6})_([a-f0-9]{32})$/i);
-    const playerMatch = payload.match(/^(?:p)?([A-Z0-9]{6})$/i);
+    const playerMatch = payload.match(/^(?:p)?([A-Z0-9]{6})(?:_([0-5]))?$/i);
     if (hostMatch) return greetRoom(ctx, hostMatch[1].toUpperCase(), 'host', hostMatch[2].toLowerCase());
-    if (playerMatch) return greetRoom(ctx, playerMatch[1].toUpperCase(), 'player');
+    if (playerMatch) return greetRoom(ctx, playerMatch[1].toUpperCase(), 'player', '', playerMatch[2] === undefined ? null : Number(playerMatch[2]));
     await ctx.reply('Ссылка приглашения повреждена. Попроси администратора прислать её ещё раз.');
   });
 

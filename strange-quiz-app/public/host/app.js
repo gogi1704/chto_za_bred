@@ -98,7 +98,7 @@ function roleGuide() {
   return `<section class="panel role-guide"><div class="section-title"><span class="step">Экраны</span><h2>Три экрана игры</h2></div><div class="role-grid">
     <article class="role-card"><span class="role-tag host">Ведущий</span><h3>Эта панель</h3><p>${pack.demo ? 'Здесь вопросы, подсказки, таймер и начисление очков. В демо ответы скрыты.' : 'Здесь вопросы, ответы, подсказки, таймер и начисление очков. Подсказки видит только ведущий.'}</p></article>
     <article class="role-card"><span class="role-tag screen">Табло</span><h3>Общий экран</h3><p>Вопрос, категории, стоимость ячеек и очки. Подсказки ведущего сюда не передаются.</p><div class="row"><button class="primary" data-action="screen">Открыть табло ↗</button><button class="quiet" data-action="copyScreen">Скопировать ссылку</button></div></article>
-    <article class="role-card"><span class="role-tag player">Игрок</span><h3>Баззер на телефоне</h3><p>Большая кнопка, статус ответа и личный счёт. Индивидуальные ссылки на игроков находятся ниже.</p><button class="quiet" data-action="copyMiniapp">Скопировать ссылку баззера</button></article>
+    <article class="role-card"><span class="role-tag player">Игрок</span><h3>Баззер на телефоне</h3><p>Большая кнопка, статус ответа и личный счёт. Персональные приглашения через Telegram-бот находятся ниже.</p><button class="quiet" data-action="copyMiniapp">${pack.playerBotDeepLink ? 'Скопировать ссылку на бота' : 'Скопировать веб-ссылку баззера'}</button></article>
   </div></section>`;
 }
 
@@ -110,8 +110,8 @@ function home() {
   <div class="row"><button class="primary" data-action="play">${state.played.length ? 'Вернуться к табло' : 'Начать первый раунд'} →</button>${state.played.length ? '<button data-action="reset">Новая партия</button>' : ''}</div></section>
   <section class="panel"><div class="section-title"><span class="step">02</span><h2>Пригласить игроков</h2></div>
   <p class="note">Код комнаты: <b>${esc(ROOM_CODE)}</b>. Каждому игроку — свою ссылку, она закрепит за ним место на табло.</p>
-  <div class="invite-list">${state.players.map((p, i) => `<div class="invite-row"><span class="player-dot dot-${i}">${i + 1}</span><span>${esc(p.name)}</span><button class="quiet" data-action="copySeat" data-i="${i}">Скопировать ссылку</button></div>`).join('')}</div>
-  <div class="toolbar"><button class="quiet" data-action="copyMiniapp">Общая ссылка (без места)</button><button data-action="edit">${pack.demo ? 'Редактор вопросов · без ответов' : 'Редактор · содержит ответы'}</button></div>
+  <div class="invite-list">${state.players.map((p, i) => `<div class="invite-row"><span class="player-dot dot-${i}">${i + 1}</span><span>${esc(p.name)}</span><button class="quiet" data-action="copySeat" data-i="${i}">${pack.playerSeatBotLinks?.[i] ? 'Пригласить через бота' : 'Скопировать веб-ссылку'}</button></div>`).join('')}</div>
+  <div class="toolbar"><button class="quiet" data-action="copyMiniapp">${pack.playerBotDeepLink ? 'Общая ссылка на бота' : 'Общая веб-ссылка баззера'}</button><button data-action="edit">${pack.demo ? 'Редактор вопросов · без ответов' : 'Редактор · содержит ответы'}</button></div>
   <details><summary>Как это работает</summary><p class="note">Откройте «Экран игроков» — получится ссылка, которую можно открыть на телевизоре или втором мониторе, даже с другого устройства. Нажатия с телефонов прилетают сюда и работают как клавиши 1–6.</p></details></section></div>
   <footer><span>Что за бред?! / SaaS-доступ на 12 часов</span><span>Комната закроется автоматически по истечении срока</span></footer>`;
 }
@@ -248,9 +248,9 @@ $('#app').addEventListener('click', async (e) => {
   if (a === 'editCard') { selectedEdit = b.dataset.id; render(); }
   if (a === 'saveCard') { const q = pack.cards.find((x) => x.id === selectedEdit); if (!$('#eq').value.trim() || (!pack.demo && !$('#ea').value.trim())) { toast('Заполните вопрос и ответ.'); return; } q.question = $('#eq').value.trim(); if (!pack.demo) { q.answer = $('#ea').value.trim(); q.note = $('#en').value.trim(); } render(); toast('Задание сохранено (на время сессии)'); }
   if (a === 'removeMedia') { try { await mediaPut(selectedEdit, null); render(); } catch { toast('Не удалось удалить медиа'); } }
-  if (a === 'copyMiniapp') { const url = `${location.origin}/miniapp/?code=${ROOM_CODE}`; try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { prompt('Скопируйте ссылку:', url); } }
+  if (a === 'copyMiniapp') { const url = pack.playerBotDeepLink || `${location.origin}/miniapp/?code=${ROOM_CODE}`; try { await navigator.clipboard.writeText(url); toast(pack.playerBotDeepLink ? 'Ссылка на бота скопирована' : 'Веб-ссылка баззера скопирована'); } catch { prompt('Скопируйте ссылку:', url); } }
   if (a === 'copyScreen') { const url = `${location.origin}/screen/?code=${ROOM_CODE}`; try { await navigator.clipboard.writeText(url); toast('Ссылка на табло скопирована'); } catch { prompt('Скопируйте ссылку:', url); } }
-  if (a === 'copySeat') { const url = `${location.origin}/miniapp/?code=${ROOM_CODE}&seat=${i}`; try { await navigator.clipboard.writeText(url); toast(`Ссылка для «${state.players[i].name}» скопирована`); } catch { prompt('Скопируйте ссылку:', url); } }
+  if (a === 'copySeat') { const url = pack.playerSeatBotLinks?.[i] || `${location.origin}/miniapp/?code=${ROOM_CODE}&seat=${i}`; try { await navigator.clipboard.writeText(url); toast(pack.playerSeatBotLinks?.[i] ? `Приглашение через бота для «${state.players[i].name}» скопировано` : `Веб-ссылка для «${state.players[i].name}» скопирована`); } catch { prompt('Скопируйте ссылку:', url); } }
   if (a === 'screen') { const w = window.open(`${location.origin}/screen/?code=${ROOM_CODE}`, 'quiz-screen', 'width=1440,height=900'); if (!w) toast('Разрешите всплывающее окно.'); }
 });
 
