@@ -1,0 +1,11 @@
+# Runtime secrets and state
+**/.env
+**/data/
+
+# Dependencies and logs
+**/node_modules/
+**/*.log
+
+# Large local game export; deployment only needs questions.json and assets-v3.
+strange-quiz/index.html
+strange-quiz/quiz-to-go.zip

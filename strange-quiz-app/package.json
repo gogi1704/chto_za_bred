@@ -1,0 +1,17 @@
+{
+  "name": "strange-quiz-app",
+  "version": "0.1.0",
+  "description": "SaaS-обёртка для викторины «Что за бред?!»: редизайн, комнаты с кодом доступа на 12 часов, баззер через Telegram Mini App.",
+  "private": true,
+  "type": "commonjs",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "grammy": "^1.26.0",
+    "ws": "^8.18.0"
+  }
+}

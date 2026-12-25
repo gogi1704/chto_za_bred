@@ -1,0 +1,19 @@
+services:
+  strange-quiz-app:
+    build:
+      context: ../..
+      dockerfile: strange-quiz-app/docker/Dockerfile
+    image: strange-quiz-app
+    container_name: strange-quiz-app
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: 8787
+    volumes:
+      - quiz_rooms:/app/strange-quiz-app/data
+
+volumes:
+  quiz_rooms:
