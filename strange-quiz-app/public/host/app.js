@@ -272,6 +272,18 @@ document.addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA|SELECT/.test(e
 let socket = null;
 function wsSendState() { if (socket && socket.readyState === WebSocket.OPEN && pack) socket.send(JSON.stringify({ type: 'state', state: publicData(), sessionState: { state, updatedAt: stateUpdatedAt } })); }
 function wsSendResult(index, correct, value) { if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'result', index, correct, value })); }
+function syncRoomPlayers(names) {
+  roomPlayers = Array.isArray(names) ? names : [];
+  let lastOccupied = -1;
+  roomPlayers.forEach((name, i) => { if (name) lastOccupied = i; });
+  while (state.players.length <= lastOccupied && state.players.length < 6) {
+    const i = state.players.length;
+    state.players.push({ name: `Игрок ${i + 1}`, score: 0 });
+  }
+  for (let i = 0; i < state.players.length && i < roomPlayers.length; i++) {
+    if (roomPlayers[i]) state.players[i].name = roomPlayers[i];
+  }
+}
 function connectWS() {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   socket = new WebSocket(`${proto}://${location.host}/ws`);
@@ -286,15 +298,15 @@ function connectWS() {
     }
     if (msg.type === 'joined') {
       roomRoom.expiresAt = msg.expiresAt;
-      roomPlayers = msg.players;
+      syncRoomPlayers(msg.players);
       if (msg.sessionState?.state && Number(msg.sessionState.updatedAt) > stateUpdatedAt) {
         state = { ...state, ...msg.sessionState.state };
         stateUpdatedAt = Number(msg.sessionState.updatedAt) || 0;
       }
-      for (let i = 0; i < state.players.length && i < roomPlayers.length; i++) { if (roomPlayers[i]) state.players[i].name = roomPlayers[i]; }
+      syncRoomPlayers(roomPlayers);
       render();
     }
-    if (msg.type === 'players') { roomPlayers = msg.players; for (let i = 0; i < state.players.length && i < roomPlayers.length; i++) { if (roomPlayers[i]) state.players[i].name = roomPlayers[i]; } render(); }
+    if (msg.type === 'players') { syncRoomPlayers(msg.players); render(); }
     if (msg.type === 'remote-buzz') buzz(msg.index);
   });
   socket.addEventListener('close', () => setTimeout(connectWS, 2000));
