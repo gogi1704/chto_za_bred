@@ -108,6 +108,13 @@ public/buy/    страница «покупки» доступа (демо-оп
 docker/        Dockerfile + docker-compose для упаковки в контейнер
 ```
 
+## VPS deployment
+
+Docker Compose binds port `8787` to `127.0.0.1` only. Put Nginx (or another TLS proxy)
+in front of it and set `PUBLIC_BASE_URL` to the public HTTPS address. Do not expose the
+admin panel directly over public HTTP. The Compose file loads runtime settings from
+`strange-quiz-app/.env` and stores room state in the named `quiz_rooms` volume.
+
 ## Что уже сделано / что дальше
 
 Сделано: редизайн всех экранов, роли Admin/Ведущий/Игрок с понятной маркировкой,
