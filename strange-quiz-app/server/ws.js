@@ -64,7 +64,6 @@ function attach(server) {
         if (msg.role === 'host') {
           if (msg.hostToken !== room.hostToken) { send(ws, { type: 'join-error', reason: 'bad-token' }); return; }
           const verified = verifyInitData(msg.initData);
-          if (TELEGRAM_BOT_TOKEN && !verified) { send(ws, { type: 'join-error', reason: 'telegram-required' }); return; }
           if (verified && room.hostTelegramId && String(verified.id) !== room.hostTelegramId) { send(ws, { type: 'join-error', reason: 'host-id-mismatch' }); return; }
           if (verified && !room.hostTelegramId) { room.hostTelegramId = String(verified.id); schedulePersist(); }
           room.hostWs = ws;

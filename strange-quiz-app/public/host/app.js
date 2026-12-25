@@ -95,7 +95,8 @@ function roomChip() {
 let roomRoom = { expiresAt: Date.now() };
 
 function header() {
-  return `<header class="top"><a class="brand" href="#" data-action="home">что за <span>бред?!</span><i>панель ведущего</i></a><span class="role-tag host">Ведущий</span>${pack?.demo ? '<span class="role-tag screen">Демо · ответы скрыты</span>' : ''}${roomChip()}<nav class="row"><button class="quiet" data-action="home">Главная</button><button class="quiet" data-action="edit">Редактор</button><button class="quiet" data-action="undo" ${!history.length ? 'disabled' : ''}>↶ Отменить ход</button><button data-action="fullscreen">⛶ Во весь экран</button><button data-action="screen" class="projector-btn">Табло ↗</button></nav></header>`;
+  const inTelegram = !!window.Telegram?.WebApp?.initData;
+  return `<header class="top"><a class="brand" href="#" data-action="home">что за <span>бред?!</span><i>панель ведущего</i></a><span class="role-tag host">Ведущий</span>${pack?.demo ? '<span class="role-tag screen">Демо · ответы скрыты</span>' : ''}${roomChip()}<nav class="row"><button class="quiet" data-action="home">Главная</button><button class="quiet" data-action="edit">Редактор</button><button class="quiet" data-action="undo" ${!history.length ? 'disabled' : ''}>↶ Отменить ход</button>${inTelegram ? '<button data-action="openBrowser">Открыть в браузере ↗</button>' : ''}<button data-action="fullscreen">⛶ Во весь экран</button><button data-action="screen" class="projector-btn">Табло ↗</button></nav></header>`;
 }
 function stats() { return `<div class="stats-strip"><span><strong>${pack.cards.length}</strong> вопросов</span><span><strong>${new Set(pack.cards.map(c=>c.category)).size}</strong> разных рубрик</span><span><strong>3</strong> раунда + финал</span><span><strong>2–6</strong> игроков или команд</span></div>`; }
 function roleGuide() {
@@ -255,6 +256,7 @@ $('#app').addEventListener('click', async (e) => {
   if (a === 'copyMiniapp') { const url = pack.playerBotDeepLink || `${location.origin}/miniapp/?code=${ROOM_CODE}`; try { await navigator.clipboard.writeText(url); toast(pack.playerBotDeepLink ? 'Ссылка на бота скопирована' : 'Веб-ссылка баззера скопирована'); } catch { prompt('Скопируйте ссылку:', url); } }
   if (a === 'copyScreen') { const url = `${location.origin}/screen/?code=${ROOM_CODE}`; try { await navigator.clipboard.writeText(url); toast('Ссылка на табло скопирована'); } catch { prompt('Скопируйте ссылку:', url); } }
   if (a === 'copySeat') { const url = pack.playerSeatBotLinks?.[i] || `${location.origin}/miniapp/?code=${ROOM_CODE}&seat=${i}`; try { await navigator.clipboard.writeText(url); toast(pack.playerSeatBotLinks?.[i] ? `Приглашение через бота для «${state.players[i].name}» скопировано` : `Веб-ссылка для «${state.players[i].name}» скопирована`); } catch { prompt('Скопируйте ссылку:', url); } }
+  if (a === 'openBrowser') { const url = new URL('/host/', location.origin); url.searchParams.set('code', ROOM_CODE); url.searchParams.set('token', HOST_TOKEN); const tg = window.Telegram?.WebApp; if (tg?.openLink) tg.openLink(url.toString()); else window.open(url.toString(), '_blank', 'noopener'); }
   if (a === 'screen') { const w = window.open(`${location.origin}/screen/?code=${ROOM_CODE}`, 'quiz-screen', 'width=1440,height=900'); if (!w) toast('Разрешите всплывающее окно.'); }
 });
 
