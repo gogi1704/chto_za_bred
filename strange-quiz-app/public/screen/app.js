@@ -34,7 +34,7 @@ function render(d) {
     if (d.finalApplied) body += `<h2>${esc(d.winner)}</h2>`;
     body += '</div>';
   } else {
-    body = '<div class="idle-screen"><span class="eyebrow">57 вопросов / 18 рубрик</span><h1>Что за<br>бред?!</h1><p class="muted">Скоро начинаем.</p></div>';
+    body = '<div class="idle-screen"><span class="eyebrow">60 вопросов / 18 рубрик</span><h1>Что за<br>бред?!</h1><p class="muted">Скоро начинаем.</p></div>';
   }
   $('#app').innerHTML = `<div class="public-header"><div class="brand">что за <span>бред?!</span></div><span class="role-tag screen">Табло</span><span class="eyebrow">${d.view === 'board' ? 'Раунд 0' + d.round : d.view === 'final' ? 'Финальная ставка' : 'Игра для своих'}</span><button class="quiet" onclick="document.documentElement.requestFullscreen?.()">⛶</button></div>${body}${ps}`;
 }
