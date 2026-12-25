@@ -16,6 +16,10 @@ let state = { view: 'home', round: 1, players: ['Игрок 1', 'Игрок 2', 
 let history = [], selectedEdit = null, mediaCache = {}, timer = null, seconds = 30, roomPlayers = [], stateUpdatedAt = 0;
 
 function toast(s) { $('#toast').textContent = s; $('#toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').hidden = true; }, 4200); }
+function showHostGate() {
+  const botLink = pack?.hostBotDeepLink;
+  $('#app').innerHTML = `<section class="panel host-gate"><span class="role-tag host">Ведущий</span><h1>Открой панель через Telegram</h1><p class="muted">Ведущий подключается через бота, чтобы игра привязалась к Telegram ID и сохраняла сессию.</p>${botLink ? `<a class="host-gate-link" href="${esc(botLink)}">Открыть бота ведущим</a>` : '<p class="note">Ссылка ведущего через бота не настроена. Открой приглашение из админки или проверь TELEGRAM_BOT_USERNAME.</p>'}</section>`;
+}
 function save() { stateUpdatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ state, updatedAt: stateUpdatedAt })); } catch {} }
 function checkpoint() { history.push(clone(state)); if (history.length > 40) history.shift(); }
 
@@ -294,6 +298,7 @@ function connectWS() {
     const msg = JSON.parse(ev.data);
     if (msg.type === 'join-error') {
       const reasons = { 'telegram-required': 'Откройте панель из Telegram-бота.', 'host-id-mismatch': 'Эта комната привязана к Telegram ведущего, который создал сессию.', 'bad-token': 'Неверная ссылка ведущего.', 'not-found': 'Комната не найдена или срок доступа истёк.' };
+      if (msg.reason === 'telegram-required') { showHostGate(); return; }
       toast('Не удалось подключить: ' + (reasons[msg.reason] || msg.reason)); return;
     }
     if (msg.type === 'joined') {

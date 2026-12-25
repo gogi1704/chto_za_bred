@@ -115,7 +115,7 @@ app.get('/api/rooms/:code/pack', (req, res) => {
   const final = { ...pack.final };
   if (room.demo) { delete final.answer; delete final.note; delete final.source; delete final.credit; }
   const links = roomLinks(room);
-  res.json({ ...pack, cards, final, demo: !!room.demo, playerBotDeepLink: links.playerBotDeepLink, playerSeatBotLinks: links.playerSeatBotLinks });
+  res.json({ ...pack, cards, final, demo: !!room.demo, playerBotDeepLink: links.playerBotDeepLink, playerSeatBotLinks: links.playerSeatBotLinks, hostBotDeepLink: links.hostBotDeepLink });
 });
 
 const server = http.createServer(app);

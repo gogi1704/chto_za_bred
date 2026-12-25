@@ -31,11 +31,10 @@ function roomRow(room) {
   const players = room.players.filter(Boolean);
   return `<tr>
     <td data-th="Комната"><b>${esc(room.code)}</b><div class="link-row">
-      <a href="${esc(room.hostUrl)}" target="_blank">ведущий</a>
+      <a href="${esc(room.hostBotDeepLink || room.hostUrl)}" target="_blank">${room.hostBotDeepLink ? 'ведущий · бот' : 'ведущий'}</a>
       <a href="${esc(room.screenUrl)}" target="_blank">экран</a>
       <a href="${esc(room.miniAppUrl)}" target="_blank">баззер</a>
       ${room.playerBotDeepLink ? `<a href="${esc(room.playerBotDeepLink)}" target="_blank">бот · игрок</a>` : ''}
-      ${room.hostBotDeepLink ? `<a href="${esc(room.hostBotDeepLink)}" target="_blank">бот · ведущий</a>` : ''}
     </div></td>
     <td data-th="Источник"><span class="tag ${expired ? 'expired' : room.source}">${expired ? 'истёк' : room.source === 'admin' ? 'админ' : room.source === 'demo' ? 'демо · без ответов' : 'оплата'}</span></td>
     <td data-th="Создана">${fmtTime(room.createdAt)}</td>

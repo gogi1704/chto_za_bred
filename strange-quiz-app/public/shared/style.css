@@ -516,3 +516,9 @@ label{font-size:14px}
 .modifier-stage .center-row button{min-width:190px}
 .answer-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .host-answer{border-color:var(--acid)!important}
+.host-gate{max-width:680px;margin:8vh auto;text-align:center;padding:clamp(24px,5vw,48px)}
+.host-gate .role-tag{margin:0 0 16px}
+.host-gate h1{font-size:clamp(28px,5vw,44px)}
+.host-gate p{max-width:500px;margin:10px auto 22px}
+.host-gate-link{display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:12px 20px;border-radius:12px;background:var(--acid);color:var(--acid-ink);font-weight:800;text-decoration:none}
+.host-gate-link:hover{filter:brightness(1.06)}
