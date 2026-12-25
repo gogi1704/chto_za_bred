@@ -493,6 +493,43 @@ label{font-size:14px}
 
 /* Снег остаётся фоном и не перекрывает управление. */
 .festive .panel{border-image:none;border-color:#526071;box-shadow:var(--shadow),inset 0 1px rgba(255,255,255,.035)}
+
+/* Большое табло: вся игра помещается в видимую область ТВ или ноутбука. */
+html.screen-view,body.screen-view{height:100%;overflow:hidden}
+body.screen-view{min-height:0}
+.screen-view main{width:100%;height:100vh;height:100dvh;min-height:0;max-height:100dvh;max-width:1920px;margin:0 auto;padding:clamp(12px,1.8vh,22px) clamp(18px,2.4vw,44px);display:flex;flex-direction:column;overflow:hidden}
+.screen-view #app{width:100%;height:100%;min-height:0;display:flex;flex-direction:column}
+.screen-view .public-header{flex:0 0 auto;gap:12px;margin:0 0 clamp(12px,1.6vh,20px);padding:0 0 clamp(10px,1.4vh,16px)}
+.screen-view #app>.board{flex:1 1 auto;min-height:0;margin:0;gap:clamp(7px,.9vw,16px)}
+.screen-view .board .category{min-height:0;gap:clamp(6px,.8vh,10px)}
+.screen-view .board .catname{flex:1.15 1 0;min-height:0;justify-content:center;text-align:center;padding:8px clamp(6px,.7vw,12px);font-size:clamp(12px,1.08vw,19px)}
+.screen-view .board .tile{flex:1 1 0;min-height:0;padding:4px;font-size:clamp(18px,2vw,34px)}
+.screen-view #app>.players{flex:0 0 auto;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:clamp(8px,.9vw,14px);margin:clamp(12px,1.6vh,20px) 0 0}
+.screen-view .player{min-width:0;padding:clamp(8px,1vh,12px) clamp(10px,1vw,16px)}
+.screen-view .player .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen-view .player .score{font-size:clamp(19px,2vw,30px)}
+.screen-view #app>.public-question{flex:1 1 auto;width:100%;max-width:none;min-height:0;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.2vh,16px);overflow:hidden}
+.screen-view .public-question>.eyebrow{flex:0 0 auto;width:100%;margin:0}
+.screen-view .public-question .image-question{flex:0 0 auto;margin:0}
+.screen-view .public-question .media{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.screen-view .public-question .media-frame{flex:0 1 auto;width:min(100%,calc(58vh * var(--frame-ar,1)));max-width:min(100%,1100px)!important;max-height:100%;margin:0}
+.screen-view .public-question .case-file{width:min(100%,1180px);max-height:100%;min-height:0;padding:clamp(18px,3vw,40px);overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.screen-view .public-question .case-file .question{font-size:clamp(22px,3vw,48px);line-height:1.28;margin:0}
+.screen-view .public-question .answer{flex:0 0 auto;margin:0;font-size:clamp(22px,2.4vw,34px)}
+.screen-view .public-question .task-text{flex:0 0 auto;margin:0;font-size:clamp(14px,1.5vw,19px);line-height:1.35}
+.screen-view .public-question .choice-row{flex:0 0 auto;margin:0}
+.screen-view .public-question .choice-row span{padding:clamp(7px,1vh,12px) clamp(12px,1.6vw,22px);font-size:clamp(15px,1.8vw,25px)}
+.screen-view .public-sound{flex:1 1 auto;width:min(100%,980px);min-height:0;padding:clamp(12px,2vh,24px)}
+.screen-view .public-sound .sound-glyph{font-size:clamp(54px,9vh,100px)}
+.screen-view .secret-stage,.screen-view .idle-screen{flex:1 1 auto;min-height:0;padding:12px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+
+@media(max-width:700px){
+  html.screen-view,body.screen-view{height:auto;overflow:auto}
+  .screen-view main{height:auto;min-height:100dvh;max-height:none;overflow:visible;padding:16px 14px}
+  .screen-view #app{height:auto;min-height:100dvh}
+  .screen-view #app>.board{flex:none}
+  .screen-view #app>.public-question{flex:none;overflow:visible}
+}
 .festive button.primary::before{
   top:-3px;left:8px;right:8px;height:7px;
   background-image:none;
