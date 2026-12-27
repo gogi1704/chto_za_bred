@@ -16,7 +16,7 @@ function broadcastPlayers(room) {
 
 const SCREEN_FIELDS = [
   'round', 'players', 'buzz', 'view', 'board', 'waiting', 'waitingModifier', 'questionOpen',
-  'modifier', 'modifierLabel', 'modifierText', 'modifierApplied', 'question', 'answer',
+  'modifier', 'modifierLabel', 'modifierApplied', 'question', 'answer',
   'media', 'mediaType', 'category', 'value', 'instruction', 'aspect', 'crop', 'masks',
   'revealed', 'choices', 'finalApplied', 'winner', 'timerSeconds',
 ];

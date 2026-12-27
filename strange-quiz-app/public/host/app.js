@@ -196,14 +196,13 @@ function publicData() {
   const c = card(), waiting = !!((c?.secret || (c?.modifier && MODIFIERS[c.modifier].setup === 'target')) && state.recipient === null), isQ = state.view === 'question' && !waiting;
   const isFinalQuestion = state.view === 'final' && state.finalStage > 0;
   const isShlakoblockun = c?.category === 'Шлакоблокунь';
-  const modifierText = isQ && c?.modifier ? MODIFIERS[c.modifier].desc(state, state.opener, state.recipient, c, state.modifierDirection) : null;
   const questionOpen = isQ && !!c && !c.modifier;
   return {
     round: state.round, players: state.players, buzz: state.buzz, view: state.view, board: boardHTML(), waiting,
     waitingModifier: !!(waiting && c?.modifier),
     questionOpen: isFinalQuestion || questionOpen, canBuzzSeats: state.players.map((_, i) => !!(!isFinalQuestion && questionOpen && state.buzz === null && !state.resolved && !state.tried.includes(i) && (!c?.secret || state.recipient === i))),
     modifier: isQ ? !!c?.modifier : false, modifierLabel: isQ && c?.modifier ? MODIFIERS[c.modifier].label : null,
-    modifierText, modifierApplied: isQ && c?.modifier ? state.effectApplied : null,
+    modifierApplied: isQ && c?.modifier ? state.effectApplied : null,
     question: isFinalQuestion ? null : isQ && !c?.modifier && c?.category !== 'Шлакоблокунь' ? c?.question : null,
     answer: isFinalQuestion ? state.finalStage >= 2 ? pack.final.answer : null : isQ && !c?.modifier && state.reveal ? c?.answer : null,
     media: isFinalQuestion ? pack.final.mediaUrl : isQ && !c?.modifier && c?.media ? mediaSrc(c) : null,

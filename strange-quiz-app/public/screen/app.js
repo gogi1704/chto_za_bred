@@ -16,7 +16,7 @@ function render(d) {
   else if (d.waiting && d.waitingModifier) body = '<div class="secret-stage modifier-stage"><div class="secret-icon">🎲</div><h1>Передают судьбу…</h1><p class="muted">Сейчас кто-то получит сюрприз.</p></div>';
   else if (d.waiting) body = '<div class="secret-stage"><div class="secret-icon">↗</div><h1>Передай другому.</h1><p class="muted">Кто будет отвечать?</p></div>';
   else if (d.modifier) {
-    body = `<div class="public-question modifier-stage"><div class="eyebrow">Модификатор · ${esc(d.modifierLabel)}</div><div class="secret-icon">${d.modifierApplied ? '✨' : '🎴'}</div><p class="task-text">${d.modifierText}</p>${d.modifierApplied ? '' : '<p class="muted">Ведущий подтверждает эффект…</p>'}</div>`;
+    body = `<div class="public-question modifier-stage"><div class="eyebrow">Модификатор · ${esc(d.modifierLabel)}</div><div class="secret-icon">${d.modifierApplied ? '✨' : '🎴'}</div>${d.modifierApplied ? '' : '<p class="muted">Ведущий зачитает условия.</p>'}</div>`;
   }
   else if (d.questionOpen || d.question) {
     body = `<div class="public-question"><div class="eyebrow">${d.view === 'final' ? 'Финал' : esc(d.category) + ' / ' + d.value + ' очков'}${d.timerSeconds != null ? `<span id="publicTimer">${d.timerSeconds} c</span>` : ''}</div>`;
