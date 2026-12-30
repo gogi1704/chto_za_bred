@@ -4,6 +4,8 @@ const { getRoom, claimSlot, publicPlayers, schedulePersist } = require('./rooms'
 const { verifyInitData } = require('./telegramAuth');
 const { notify } = require('./bot');
 
+const joinedBySocket = new WeakMap();
+
 function send(ws, msg) {
   if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
 }
@@ -12,6 +14,15 @@ function broadcastPlayers(room) {
   const msg = { type: 'players', players: publicPlayers(room) };
   send(room.hostWs, msg);
   for (const p of room.players.values()) send(p.ws, msg);
+}
+
+function swapStoredStateSeats(state, from, to) {
+  if (!Array.isArray(state?.players) || from >= state.players.length || to >= state.players.length) return;
+  [state.players[from], state.players[to]] = [state.players[to], state.players[from]];
+  const moved = (index) => index === from ? to : index === to ? from : index;
+  for (const key of ['opener', 'recipient', 'buzz']) if (Number.isInteger(state[key])) state[key] = moved(state[key]);
+  for (const key of ['tried', 'canBuzzSeats']) if (Array.isArray(state[key])) state[key] = state[key].map(key === 'tried' ? moved : (value, index, list) => list[moved(index)]);
+  for (const key of ['wagers', 'finalCorrect']) if (Array.isArray(state[key]) && from < state[key].length && to < state[key].length) [state[key][from], state[key][to]] = [state[key][to], state[key][from]];
 }
 
 const SCREEN_FIELDS = [
@@ -68,6 +79,7 @@ function attach(server) {
           if (verified && !room.hostTelegramId) { room.hostTelegramId = String(verified.id); schedulePersist(); }
           room.hostWs = ws;
           joined = { room, role: 'host' };
+          joinedBySocket.set(ws, joined);
           send(ws, { type: 'joined', role: 'host', code: room.code, players: publicPlayers(room), expiresAt: room.expiresAt, sessionState: room.hostState });
         } else if (msg.role === 'player') {
           const verified = verifyInitData(msg.initData);
@@ -79,6 +91,7 @@ function attach(server) {
           if (index === null) { send(ws, { type: 'join-error', reason: 'full' }); return; }
           room.players.get(index).ws = ws;
           joined = { room, role: 'player', index };
+          joinedBySocket.set(ws, joined);
           send(ws, { type: 'joined', role: 'player', index, name: room.players.get(index).name, expiresAt: room.expiresAt, verified: !!verified });
           if (room.lastPublicState) sendState(ws, room.lastPublicState, 'player', index);
           broadcastPlayers(room);
@@ -99,6 +112,33 @@ function attach(server) {
 
       if (role === 'player' && msg.type === 'buzz') {
         send(room.hostWs, { type: 'remote-buzz', index });
+      }
+      if (role === 'host' && msg.type === 'swap-seats') {
+        const from = Number(msg.from), to = Number(msg.to);
+        if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= 6 || to >= 6 || from === to) {
+          send(ws, { type: 'swap-error' });
+          return;
+        }
+        const first = room.players.get(from), second = room.players.get(to);
+        room.players.delete(from);
+        room.players.delete(to);
+        if (first) room.players.set(to, first);
+        if (second) room.players.set(from, second);
+        if (first?.ws) {
+          const playerJoin = joinedBySocket.get(first.ws);
+          if (playerJoin) playerJoin.index = to;
+          send(first.ws, { type: 'seat-changed', index: to, name: first.name });
+        }
+        if (second?.ws) {
+          const playerJoin = joinedBySocket.get(second.ws);
+          if (playerJoin) playerJoin.index = from;
+          send(second.ws, { type: 'seat-changed', index: from, name: second.name });
+        }
+        swapStoredStateSeats(room.hostState?.state, from, to);
+        swapStoredStateSeats(room.lastPublicState, from, to);
+        schedulePersist();
+        send(ws, { type: 'seats-swapped', from, to });
+        broadcastPlayers(room);
       }
       if (role === 'player' && msg.type === 'rename' && typeof msg.name === 'string') {
         const p = room.players.get(index);

@@ -44,4 +44,20 @@
 - clothes-anorak — фотография анорака, предоставлена пользователем.
 - clothes-05 — жабо с белыми складками на воротнике.
 
+## Мем под замазкой
+
+- meme-text-mask / meme-text-reveal — скрытый текст и чистое изображение с ответом «Черемша».
+- meme-pregnancy-animation / meme-pregnancy-reveal — зацикленная MP4-наклейка и чистая версия; ответ «Беременность».
+- meme-fire-animation / meme-fire-reveal — зацикленная MP4-наклейка и чистая версия; ответ «Пожар».
+- meme-dicaprio-animation / meme-dicaprio-reveal — зацикленная MP4-наклейка и чистая версия; ответ «Ди Каприо».
+- meme-fist-animation / meme-fist-reveal — зацикленная MP4-наклейка и чистая версия; ответ «Кулак».
+
+## Логотипы
+
+- logo-vkusno-fragment-v2 / logo-vkusno-full-v2 — «Вкусно и Точка» (новая увеличенная пара).
+- logo-apple-fragment / logo-apple-full — Apple.
+- logo-bmw-fragment / logo-bmw-full — BMW.
+- logo-yandex-eats-fragment / logo-yandex-eats-full — «Яндекс Еда».
+- logo-spotify-fragment / logo-spotify-full — Spotify.
+
 Макроснимки и логотипы используют увеличенные фрагменты исходных картинок. После раскрытия показывается целый исходник.

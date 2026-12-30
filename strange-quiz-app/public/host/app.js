@@ -13,7 +13,7 @@ const KEY = `squiz-host-${ROOM_CODE}`;
 
 let pack = null;
 let state = { view: 'home', round: 1, players: ['Игрок 1', 'Игрок 2', 'Игрок 3'].map((name) => ({ name, score: 0 })), played: [], current: null, reveal: false, hostAnswerVisible: false, hint: false, opener: 0, recipient: null, buzz: null, tried: [], resolved: false, effectApplied: false, finalStage: 0, wagers: [], finalCorrect: [], finalApplied: false };
-let history = [], selectedEdit = null, mediaCache = {}, timer = null, seconds = 30, roomPlayers = [], stateUpdatedAt = 0;
+let history = [], selectedEdit = null, mediaCache = {}, timer = null, seconds = 30, roomPlayers = [], stateUpdatedAt = 0, hostJoined = false;
 
 function toast(s) { $('#toast').textContent = s; $('#toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').hidden = true; }, 4200); }
 function showHostGate() {
@@ -29,7 +29,10 @@ function db() { if (!dbPromise) dbPromise = new Promise((resolve, reject) => { c
 async function mediaPut(id, data) { const d = await db(); await new Promise((ok, no) => { const tx = d.transaction('files', 'readwrite'); if (data) tx.objectStore('files').put(data, id); else tx.objectStore('files').delete(id); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); if (data) mediaCache[id] = data; else delete mediaCache[id]; }
 async function loadMediaOverrides() { try { const d = await db(); const all = await new Promise((ok, no) => { const tx = d.transaction('files', 'readonly'), req = tx.objectStore('files').openCursor(), acc = {}; req.onsuccess = () => { const c = req.result; if (c) { acc[c.key] = c.value; c.continue(); } else ok(acc); }; req.onerror = () => no(req.error); }); mediaCache = all; } catch { /* нет IndexedDB — работаем без оверрайдов */ } }
 
-function mediaSrc(c) { return mediaCache[c.id] || c.mediaUrl; }
+function mediaSrc(c, revealed = false) {
+  if (revealed && c.revealMediaUrl) return c.revealMediaUrl;
+  return mediaCache[c.id] || c.mediaUrl;
+}
 const card = () => pack.cards.find((c) => c.id === state.current);
 function secondsAt(t) { return t.split(':').reduce((n, x) => n * 60 + Number(x), 0); }
 
@@ -85,6 +88,15 @@ const MODIFIERS = {
 };
 
 function playerOptions(value, exclude = -1) { return state.players.map((p, i) => (i === exclude ? '' : `<option value="${i}" ${Number(value) === i ? 'selected' : ''}>${esc(p.name)}</option>`)).join(''); }
+function swapOptions(selected) { return state.players.map((p, i) => `<option value="${i}" ${i === selected ? 'selected' : ''}>Место ${i + 1} — ${esc(p.name)}</option>`).join(''); }
+function swapStateSeats(st, from, to) {
+  if (!Array.isArray(st?.players) || from < 0 || to < 0 || from >= st.players.length || to >= st.players.length || from === to) return;
+  [st.players[from], st.players[to]] = [st.players[to], st.players[from]];
+  const moved = (index) => index === from ? to : index === to ? from : index;
+  for (const key of ['opener', 'recipient', 'buzz']) if (Number.isInteger(st[key])) st[key] = moved(st[key]);
+  if (Array.isArray(st.tried)) st.tried = st.tried.map(moved);
+  for (const key of ['wagers', 'finalCorrect']) if (Array.isArray(st[key]) && from < st[key].length && to < st[key].length) [st[key][from], st[key][to]] = [st[key][to], st[key][from]];
+}
 function scores() { return `<div class="players">${state.players.map((p, i) => `<div class="player ${state.buzz === i ? 'active' : ''}"><div class="name">${esc(p.name)} · ${i + 1}</div><div class="score ${p.score < 0 ? 'negative' : ''}">${p.score.toLocaleString('ru-RU')}</div><button class="quiet" data-action="adjust" data-i="${i}">± очки</button></div>`).join('')}</div>`; }
 
 function roomChip() {
@@ -111,6 +123,8 @@ function home() {
   return header() + `<section class="home-hero"><div class="hero-copy"><span class="eyebrow">SaaS-выпуск · ${ROOM_CODE}</span><h1>Что за<br>бред?!</h1><p class="muted">Соберите друзей. Баззер можно нажимать с телефона через Telegram.</p><div class="row"><button class="primary" data-action="play">${state.played.length ? 'Продолжить игру' : 'Погнали играть'} →</button></div></div></section>${stats()}${roleGuide()}
   <div class="columns"><section class="panel roster"><div class="section-title"><span class="step">01</span><h2>Кто в деле?</h2><select id="count">${[2,3,4,5,6].map((n) => `<option value="${n}" ${state.players.length === n ? 'selected' : ''}>${n} игроков</option>`).join('')}</select></div>
   <div class="name-grid">${state.players.map((p, i) => `<label class="name-field"><span class="player-dot dot-${i}">${i + 1}</span><input id="name${i}" data-name="${i}" maxlength="36" value="${esc(p.name)}"></label>`).join('')}</div>
+  <div class="seat-swap"><label>Место<select id="swapFrom">${swapOptions(0)}</select></label><span aria-hidden="true">↔</span><label>Поменять с<select id="swapTo">${swapOptions(Math.min(1, state.players.length - 1))}</select></label><button class="quiet" data-action="swapSeats" ${hostJoined ? '' : 'disabled'}>Поменять местами</button></div>
+  <p class="note seat-swap-note">Поменяйте места, чтобы порядок игроков совпадал с рассадкой. Подключённые баззеры и очки игроков тоже переместятся.</p>
   <p class="note">Игроки подключаются сами через Telegram-бот баззером — имена подхватятся автоматически. Либо жмите клавиши ${state.players.map((_, i) => `<kbd>${i + 1}</kbd>`).join(' ')} на общей клавиатуре.</p>
   <div class="row"><button class="primary" data-action="play">${state.played.length ? 'Вернуться к табло' : 'Начать первый раунд'} →</button>${state.played.length ? '<button data-action="reset">Новая партия</button>' : ''}</div></section>
   <section class="panel"><div class="section-title"><span class="step">02</span><h2>Пригласить игроков</h2></div>
@@ -137,12 +151,15 @@ function board() {
 }
 
 function visualHTML(c, src, revealed = false) {
-  const crop = !revealed && c.crop ? c.crop : [0, 0, 100, 100], [x, y, w, h] = crop, ar = (c.aspect || 1) * w / h;
+  const crop = !revealed && c.crop ? c.crop : [0, 0, 100, 100], [x, y, w, h] = crop, ar = (revealed ? c.revealAspect || c.aspect : c.aspect) || 1;
   const masks = !revealed ? (c.masks || []) : [];
-  return `<div class="media"><div class="media-frame" style="--frame-ar:${ar};aspect-ratio:${ar};max-width:${Math.min(1100, ar * 550)}px"><img alt="Изображение к заданию" draggable="false" src="${esc(src)}" style="width:${10000 / w}%;height:${10000 / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%">${masks.map((m) => `<div class="cover" style="left:${(m[0] - x) * 100 / w}%;top:${(m[1] - y) * 100 / h}%;width:${m[2] * 100 / w}%;height:${m[3] * 100 / h}%"><span>?</span></div>`).join('')}</div>${revealed && (c.crop || c.masks?.length) ? '<p class="original-caption">Исходное изображение — без кадрирования и плашек</p>' : ''}</div>`;
+  const mediaElement = c.media === 'video' && !revealed
+    ? `<video autoplay muted loop playsinline preload="auto" src="${esc(src)}" style="width:${10000 / w}%;height:${10000 / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%"></video>`
+    : `<img alt="Изображение к заданию" draggable="false" src="${esc(src)}" style="width:${10000 / w}%;height:${10000 / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%">`;
+  return `<div class="media"><div class="media-frame" style="--frame-ar:${ar};aspect-ratio:${ar};max-width:${Math.min(1100, ar * 550)}px">${mediaElement}${masks.map((m) => `<div class="cover" style="left:${(m[0] - x) * 100 / w}%;top:${(m[1] - y) * 100 / h}%;width:${m[2] * 100 / w}%;height:${m[3] * 100 / h}%"><span>?</span></div>`).join('')}</div>${revealed && (c.crop || c.masks?.length) ? '<p class="original-caption">Исходное изображение — без кадрирования и плашек</p>' : ''}</div>`;
 }
 function mediaHTML(c, revealed = state.reveal) {
-  const src = mediaSrc(c); if (!src) return '<div class="hint">Вложение недоступно.</div>';
+  const src = mediaSrc(c, revealed); if (!src) return '<div class="hint">Вложение недоступно.</div>';
   if (c.media === 'audio') return `<div class="sound-stage"><div class="sound-glyph">♪</div><div class="sound-bars">${[20,45,70,100,65,35,80,55,25].map((h) => `<i style="height:${h}px"></i>`).join('')}</div><p>Слушаем. Узнаём. Нажимаем.</p><audio controls preload="metadata" src="${esc(src)}"></audio></div>`;
   return visualHTML(c, src, revealed);
 }
@@ -162,7 +179,8 @@ function question() {
   }
   if (c.secret && state.recipient === null) return header() + `<div class="secret-stage"><div class="secret-icon">↗</div><span class="eyebrow">А вот и поворот</span><h1>Передай другому.</h1><p>${esc(state.players[state.opener].name)}, этот вопрос отвечает соперник.</p><div class="row center-row"><select id="recipient">${playerOptions((state.opener + 1) % state.players.length, state.opener)}</select><button class="primary" data-action="assign">Открыть задание →</button></div></div>${scores()}`;
   const prompt = c.instruction || c.question;
-  const puzzle = c.media ? `<div class="image-question">${esc(prompt)}</div>${mediaHTML(c)}${c.media === 'audio' ? '' : `<p class="task-text">${esc(c.question)}</p>`}` : `<div class="case-file"><div class="case-label"><span>ДЕЛО № ${String(pack.cards.indexOf(c) + 1).padStart(3, '0')}</span><span>${esc(prompt)}</span></div><div class="question">«${esc(c.question)}»</div><div class="case-stamp">ОБЪЯСНИТЬ НЕВОЗМОЖНО</div></div>`;
+  const isMeme = c.category === 'Мем под замазкой';
+  const puzzle = c.media ? `${isMeme ? '' : `<div class="image-question">${esc(prompt)}</div>`}${mediaHTML(c)}${c.media === 'audio' ? '' : `<p class="task-text">${esc(c.question)}</p>`}` : `<div class="case-file"><div class="case-label"><span>ДЕЛО № ${String(pack.cards.indexOf(c) + 1).padStart(3, '0')}</span><span>${esc(prompt)}</span></div><div class="question">«${esc(c.question)}»</div><div class="case-stamp">ОБЪЯСНИТЬ НЕВОЗМОЖНО</div></div>`;
   return header() + `<div class="question-top"><div><span class="eyebrow">Раунд 0${c.round} / ${esc(c.category)}</span><div class="question-value">${c.value}<span>очков</span>${c.secret ? '<span class="badge">Секрет</span>' : ''}</div></div><div class="timer-box"><span class="timer" id="timer">${seconds}</span><button data-action="timer">${timer ? 'Пауза' : '▶ Таймер'}</button></div></div>
   <div class="qa-layout"><section class="puzzle-panel">${puzzle}${c.choices ? `<div class="choice-row">${c.choices.map((t) => `<button data-action="pickChoice" data-choice="${esc(t)}" ${state.resolved ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>` : ''}${state.hint && c.hint ? `<div class="hint"><strong class="hint-label">Подсказка ведущему</strong>${esc(c.hint)}</div>` : ''}</section>
   <aside class="control-panel"><span class="eyebrow">${state.resolved ? 'Есть правильный ответ' : state.buzz !== null ? 'Отвечает ' + esc(state.players[state.buzz].name) : 'Кто первым нажмёт?'}</span>
@@ -187,7 +205,7 @@ function editor() {
   return header() + `<div class="eyebrow">${pack.demo ? 'Демо · ответы и заметки скрыты' : 'Только для ведущего · здесь открыты ответы'}</div><h2>Редактор вопросов</h2>
   <div class="editor-grid"><div><label>Раунд <select id="editRound">${[1, 2, 3].map((r) => `<option ${state.round === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
   <div class="edit-list">${pack.cards.filter((c) => c.round === state.round).map((c) => `<button class="edit-item" data-action="editCard" data-id="${c.id}"><span>${esc(c.category)} · ${c.value}</span><span>${c.media ? '▧' : 'Aa'}</span></button>`).join('')}</div></div>
-  <div class="panel editor-form">${c ? `<h3>${esc(c.category)} · ${c.value}</h3><div class="field"><label>Вопрос</label><textarea id="eq">${esc(c.question)}</textarea></div>${pack.demo ? '<p class="muted">Ответы и заметки скрыты в демо-режиме.</p>' : `<div class="field"><label>Ответ</label><textarea id="ea">${esc(c.answer)}</textarea></div><div class="field"><label>Заметка ведущему</label><textarea id="en">${esc(c.note || '')}</textarea></div>`}${c.media ? `${mediaHTML(c, false)}<div class="field"><label>Заменить вложение</label><input type="file" id="mediaFile" accept="${c.media === 'audio' ? 'audio/*' : 'image/*'}"></div><button data-action="removeMedia">Вернуть исходное вложение</button>` : ''}<div class="toolbar"><button class="primary" data-action="saveCard">Сохранить задание</button></div>` : '<h3>Выберите вопрос слева</h3>'}</div></div>`;
+  <div class="panel editor-form">${c ? `<h3>${esc(c.category)} · ${c.value}</h3><div class="field"><label>Вопрос</label><textarea id="eq">${esc(c.question)}</textarea></div>${pack.demo ? '<p class="muted">Ответы и заметки скрыты в демо-режиме.</p>' : `<div class="field"><label>Ответ</label><textarea id="ea">${esc(c.answer)}</textarea></div><div class="field"><label>Заметка ведущему</label><textarea id="en">${esc(c.note || '')}</textarea></div>`}${c.media ? `${mediaHTML(c, false)}<div class="field"><label>Заменить вложение</label><input type="file" id="mediaFile" accept="${c.media === 'audio' ? 'audio/*' : c.media === 'video' ? 'video/mp4,video/webm' : 'image/*'}"></div><button data-action="removeMedia">Вернуть исходное вложение</button>` : ''}<div class="toolbar"><button class="primary" data-action="saveCard">Сохранить задание</button></div>` : '<h3>Выберите вопрос слева</h3>'}</div></div>`;
 }
 
 function stopTimer() { clearInterval(timer); timer = null; }
@@ -196,6 +214,7 @@ function publicData() {
   const c = card(), waiting = !!((c?.secret || (c?.modifier && MODIFIERS[c.modifier].setup === 'target')) && state.recipient === null), isQ = state.view === 'question' && !waiting;
   const isFinalQuestion = state.view === 'final' && state.finalStage > 0;
   const isShlakoblockun = c?.category === 'Шлакоблокунь';
+  const useRevealMedia = !!(state.reveal && c?.revealMediaUrl);
   const questionOpen = isQ && !!c && !c.modifier;
   return {
     round: state.round, players: state.players, buzz: state.buzz, view: state.view, board: boardHTML(), waiting,
@@ -205,10 +224,10 @@ function publicData() {
     modifierApplied: isQ && c?.modifier ? state.effectApplied : null,
     question: isFinalQuestion ? null : isQ && !c?.modifier && c?.category !== 'Шлакоблокунь' ? c?.question : null,
     answer: isFinalQuestion ? state.finalStage >= 2 ? pack.final.answer : null : isQ && !c?.modifier && state.reveal ? c?.answer : null,
-    media: isFinalQuestion ? pack.final.mediaUrl : isQ && !c?.modifier && c?.media ? mediaSrc(c) : null,
-    mediaType: isFinalQuestion ? pack.final.media : c?.media, category: isFinalQuestion ? 'Шлакоблокунь' : c?.category, value: c?.value,
+    media: isFinalQuestion ? pack.final.mediaUrl : isQ && !c?.modifier && c?.media ? useRevealMedia ? c.revealMediaUrl : mediaSrc(c) : null,
+    mediaType: isFinalQuestion ? pack.final.media : useRevealMedia ? c?.revealMedia || 'image' : c?.media, category: isFinalQuestion ? 'Шлакоблокунь' : c?.category, value: c?.value,
     instruction: isFinalQuestion ? null : isQ && !isShlakoblockun ? c?.instruction : null,
-    aspect: isFinalQuestion ? pack.final.aspect : isQ ? c?.aspect : null, crop: isFinalQuestion ? pack.final.crop : isQ ? c?.crop : null, masks: isFinalQuestion ? pack.final.masks : isQ ? c?.masks : null,
+    aspect: isFinalQuestion ? pack.final.aspect : isQ ? useRevealMedia ? c?.revealAspect || c?.aspect : c?.aspect : null, crop: isFinalQuestion ? pack.final.crop : isQ ? c?.crop : null, masks: isFinalQuestion ? pack.final.masks : isQ ? c?.masks : null,
     revealed: isFinalQuestion ? state.finalStage >= 2 : isQ && state.reveal,
     choices: isFinalQuestion ? null : isQ ? c?.choices : null, finalApplied: state.finalApplied, winner: state.finalApplied ? winnerText() : null,
     timerSeconds: timer ? seconds : null, tried: state.tried,
@@ -231,6 +250,12 @@ $('#app').addEventListener('click', async (e) => {
   if (a === 'hint') { state.hint = !state.hint; render(); }
   if (a === 'pickChoice') { if (pack.demo) { toast('В демо отметьте ответ вручную.'); return; } if (state.buzz === null) { toast('Сначала выберите отвечающего игрока.'); return; } const good = c.answer.toLocaleLowerCase('ru').startsWith(b.dataset.choice.toLocaleLowerCase('ru')); document.querySelector('[data-action=' + (good ? 'correct' : 'wrong') + ']')?.click(); return; }
   if (a === 'home') { stopTimer(); state.view = 'home'; render(); }
+  if (a === 'swapSeats') {
+    const from = Number($('#swapFrom')?.value), to = Number($('#swapTo')?.value);
+    if (!hostJoined || !socket || socket.readyState !== WebSocket.OPEN) { toast('Подождите подключения панели к комнате.'); return; }
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from === to) { toast('Выберите два разных места.'); return; }
+    socket.send(JSON.stringify({ type: 'swap-seats', from, to }));
+  }
   if (a === 'play') { stopTimer(); state.view = 'board'; render(); }
   if (a === 'edit') { stopTimer(); state.view = 'edit'; render(); }
   if (a === 'round') { state.round = Number(b.dataset.r); render(); }
@@ -309,6 +334,7 @@ function connectWS() {
       toast('Не удалось подключить: ' + (reasons[msg.reason] || msg.reason)); return;
     }
     if (msg.type === 'joined') {
+      hostJoined = true;
       roomRoom.expiresAt = msg.expiresAt;
       syncRoomPlayers(msg.players);
       if (msg.sessionState?.state && Number(msg.sessionState.updatedAt) > stateUpdatedAt) {
@@ -318,10 +344,17 @@ function connectWS() {
       syncRoomPlayers(roomPlayers);
       render();
     }
+    if (msg.type === 'seats-swapped') {
+      swapStateSeats(state, msg.from, msg.to);
+      history.forEach((snapshot) => swapStateSeats(snapshot, msg.from, msg.to));
+      render();
+      toast(`Игроки поменялись местами: ${msg.from + 1} ↔ ${msg.to + 1}`);
+    }
+    if (msg.type === 'swap-error') toast('Не удалось поменять места. Обновите панель и попробуйте ещё раз.');
     if (msg.type === 'players') { syncRoomPlayers(msg.players); render(); }
     if (msg.type === 'remote-buzz') buzz(msg.index);
   });
-  socket.addEventListener('close', () => setTimeout(connectWS, 2000));
+  socket.addEventListener('close', () => { hostJoined = false; if (pack) render(); setTimeout(connectWS, 2000); });
 }
 
 (async () => {

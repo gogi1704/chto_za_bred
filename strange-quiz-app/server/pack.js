@@ -13,6 +13,7 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm',
 };
 
 function scanAssetDir(dir, map) {
@@ -28,8 +29,9 @@ function scanAssetDir(dir, map) {
 
 // Несколько обычных вопросов превращаем в карточки-модификаторы (вместо вопроса — сюрприз
 // со счётом). Это надстройка в SaaS-версии, сам questions.json (общий с офлайн-игрой) не трогаем.
-// По две модификации на раунд. В третьем раунде повторяются донат и карусель.
-const MODIFIER_CARDS = { q8: 'donate', q18: 'pot', q27: 'carousel', q33: 'fivehundred', q45: 'donate', q50: 'carousel' };
+// Вопросы q18, q27 и q45 оставлены в пользовательских рубриках;
+// модификаторы не подменяют выбранные пользователем задания.
+const MODIFIER_CARDS = { q8: 'donate', q33: 'fivehundred', q50: 'carousel' };
 
 function load() {
   const file = path.join(QUIZ_DATA_DIR, 'questions.json');
@@ -42,9 +44,11 @@ function load() {
 
   let missing = 0;
   for (const card of pack.cards) {
-    if (card.asset && !assetMap.has(card.asset)) {
-      missing++;
-      console.warn(`[pack] нет файла для asset "${card.asset}" (вопрос ${card.id})`);
+    for (const asset of [card.asset, card.revealAsset].filter(Boolean)) {
+      if (!assetMap.has(asset)) {
+        missing++;
+        console.warn(`[pack] нет файла для asset "${asset}" (вопрос ${card.id})`);
+      }
     }
   }
   console.log(`[pack] загружено ${pack.cards.length} вопросов, ${assetMap.size} медиафайлов найдено` + (missing ? `, ${missing} не найдено` : ''));
@@ -62,7 +66,7 @@ function mediaUrl(assetLabel) {
 
 // Полная версия карточки для ведущего: с ответом, заметкой и ссылкой на медиа.
 function cardForHost(card) {
-  return { ...card, mediaUrl: mediaUrl(card.asset) };
+  return { ...card, mediaUrl: mediaUrl(card.asset), revealMediaUrl: mediaUrl(card.revealAsset) };
 }
 
 function resolveAsset(label) {

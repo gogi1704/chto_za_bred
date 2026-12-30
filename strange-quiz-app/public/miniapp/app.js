@@ -101,6 +101,7 @@ function connect() {
       return;
     }
     if (msg.type === 'joined' && msg.role === 'player') { myIndex = msg.index; myName = msg.name; playScreen(); }
+    if (msg.type === 'seat-changed' && Number.isInteger(msg.index)) { myIndex = msg.index; myName = msg.name || myName; playScreen(); }
     if (msg.type === 'state') { lastState = msg.state; renderState(); }
   });
   socket.addEventListener('close', () => setTimeout(connect, 2000));

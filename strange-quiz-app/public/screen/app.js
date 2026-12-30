@@ -6,7 +6,10 @@ const ROOM_CODE = (params.get('code') || '').toUpperCase();
 function visualHTML(d) {
   const crop = !d.revealed && d.crop ? d.crop : [0, 0, 100, 100], [x, y, w, h] = crop, ar = (d.aspect || 1) * w / h;
   const masks = !d.revealed ? (d.masks || []) : [];
-  return `<div class="media"><div class="media-frame" style="--frame-ar:${ar};aspect-ratio:${ar}"><img alt="" src="${esc(d.media)}" style="width:${10000 / w}%;height:${10000 / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%">${masks.map((m) => `<div class="cover" style="left:${(m[0] - x) * 100 / w}%;top:${(m[1] - y) * 100 / h}%;width:${m[2] * 100 / w}%;height:${m[3] * 100 / h}%"><span>?</span></div>`).join('')}</div></div>`;
+  const mediaElement = d.mediaType === 'video' && !d.revealed
+    ? `<video autoplay muted loop playsinline preload="auto" src="${esc(d.media)}" style="width:${10000 / w}%;height:${10000 / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%"></video>`
+    : `<img alt="" src="${esc(d.media)}" style="width:${10000 / w}%;height:${10000 / h}%;left:${-100 * x / w}%;top:${-100 * y / h}%">`;
+  return `<div class="media"><div class="media-frame" style="--frame-ar:${ar};aspect-ratio:${ar}">${mediaElement}${masks.map((m) => `<div class="cover" style="left:${(m[0] - x) * 100 / w}%;top:${(m[1] - y) * 100 / h}%;width:${m[2] * 100 / w}%;height:${m[3] * 100 / h}%"><span>?</span></div>`).join('')}</div></div>`;
 }
 
 function render(d) {
@@ -21,7 +24,7 @@ function render(d) {
   else if (d.questionOpen || d.question) {
     body = `<div class="public-question"><div class="eyebrow">${d.view === 'final' ? 'Финал' : esc(d.category) + ' / ' + d.value + ' очков'}${d.timerSeconds != null ? `<span id="publicTimer">${d.timerSeconds} c</span>` : ''}</div>`;
     if (d.media) {
-      if (d.instruction || d.category !== 'Шлакоблокунь') body += `<p class="image-question">${esc(d.instruction || 'Назовите ответ')}</p>`;
+      if (d.instruction || (d.category !== 'Шлакоблокунь' && d.category !== 'Мем под замазкой')) body += `<p class="image-question">${esc(d.instruction || 'Назовите ответ')}</p>`;
       body += d.mediaType === 'audio'
         ? `<div class="sound-stage public-sound"><div class="sound-glyph">♪</div><div class="sound-bars">${[20,45,70,100,65,35,80,55,25].map((h) => `<i style="height:${h}px"></i>`).join('')}</div><p>Узнаёте? Нажимайте!</p></div>`
         : visualHTML(d);
