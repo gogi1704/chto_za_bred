@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const params = new URLSearchParams(location.search);
 const ROOM_CODE = (params.get('code') || '').toUpperCase();
+let lastBuzzAnnouncement = null;
 
 function visualHTML(d) {
   const crop = !d.revealed && d.crop ? d.crop : [0, 0, 100, 100], [x, y, w, h] = crop, ar = (d.aspect || 1) * w / h;
@@ -13,6 +14,9 @@ function visualHTML(d) {
 }
 
 function render(d) {
+  const buzzKey = d.view === 'question' && d.questionOpen && d.buzz !== null ? `${d.round}:${d.category}:${d.value}:${d.buzz}` : null;
+  const buzzAnnouncementIsNew = !!buzzKey && buzzKey !== lastBuzzAnnouncement;
+  lastBuzzAnnouncement = buzzKey;
   const ps = `<div class="players">${d.players.map((p, i) => `<div class="player ${d.buzz === i ? 'active' : ''}"><div class="name">${esc(p.name)}${d.buzz === i ? ' · отвечает' : ''}</div><div class="score ${p.score < 0 ? 'negative' : ''}">${p.score.toLocaleString('ru-RU')}</div></div>`).join('')}</div>`;
   let body;
   if (d.view === 'board') body = d.board;
@@ -23,6 +27,7 @@ function render(d) {
   }
   else if (d.questionOpen || d.question) {
     body = `<div class="public-question"><div class="eyebrow">${d.view === 'final' ? 'Финал' : esc(d.category) + ' / ' + d.value + ' очков'}${d.timerSeconds != null ? `<span id="publicTimer">${d.timerSeconds} c</span>` : ''}</div>`;
+    if (d.buzz !== null && d.players?.[d.buzz]) body += `<div class="buzz-callout ${buzzAnnouncementIsNew ? 'is-new' : ''}" role="status" aria-live="assertive"><span class="buzz-mark">01</span><span class="buzz-copy"><small>Первым нажал</small><strong>${esc(d.players[d.buzz].name)}</strong></span><span class="buzz-now">Отвечает</span></div>`;
     if (d.media) {
       if (d.instruction || (d.category !== 'Шлакоблокунь' && d.category !== 'Мем под замазкой')) body += `<p class="image-question">${esc(d.instruction || 'Назовите ответ')}</p>`;
       body += d.mediaType === 'audio'

@@ -50,7 +50,7 @@ function renderState() {
   const d = lastState;
   const me = d.players?.[myIndex];
   if (pill && me) pill.textContent = me.score.toLocaleString('ru-RU');
-  btn.classList.remove('won');
+  btn.classList.remove('won', 'is-live');
 
   if (d.view !== 'question') {
     btn.disabled = true; btn.textContent = 'ЖДИ';
@@ -82,7 +82,7 @@ function renderState() {
     status.textContent = 'Этот вопрос передан другому игроку.';
     return;
   }
-  btn.disabled = false; btn.textContent = 'ЖМИ!';
+  btn.disabled = false; btn.textContent = 'ЖМИ!'; btn.classList.add('is-live');
   status.textContent = 'Вопрос открыт — жми первым!';
 }
 

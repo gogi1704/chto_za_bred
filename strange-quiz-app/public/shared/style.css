@@ -204,6 +204,12 @@ footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid 
 
 .control-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:22px;box-shadow:var(--shadow)}
 .control-panel>.eyebrow{display:block;min-height:22px}
+.buzz-callout{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0 14px;padding:12px 14px;border:1px solid rgba(198,255,94,.48);border-left:4px solid var(--acid);border-radius:16px;background:linear-gradient(100deg,rgba(198,255,94,.12),rgba(141,123,255,.09));box-shadow:0 10px 24px rgba(0,0,0,.2);text-align:left}
+.buzz-mark{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background:var(--acid);color:var(--acid-ink);font:800 13px/1 var(--font-display)}
+.buzz-copy{display:flex;flex-direction:column;min-width:0;flex:1}
+.buzz-copy small{color:var(--muted);font-size:11px;line-height:1.2}
+.buzz-copy strong{overflow-wrap:anywhere;color:var(--text);font:700 clamp(16px,1.8vw,22px)/1.2 var(--font-display)}
+.buzz-now{flex:0 0 auto;color:var(--acid);font-size:12px;font-weight:800}
 .buzzers{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
 .buzzer{display:flex;align-items:center;text-align:left;gap:12px;padding:12px 14px;border-radius:12px}
 .buzzer span{flex:1;font-size:14px}
@@ -425,6 +431,7 @@ details summary{cursor:pointer;color:var(--violet);font-size:13px}
 .buzz-btn:hover:not(:disabled){filter:brightness(1.05);border:0}
 .buzz-btn:disabled{opacity:.42}
 .buzz-btn.won{opacity:1;background:var(--violet);color:#fff}
+.buzz-btn.is-live{opacity:1}
 .status-line{min-height:1.55em;margin:0;color:var(--muted);font-weight:700}
 .demo-app{margin:auto;min-height:100svh}
 .demo-app>p{max-width:480px}
@@ -523,6 +530,11 @@ body.screen-view{min-height:0}
 .screen-view .public-question .media{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 .screen-view .public-question .media-frame{flex:0 1 auto;width:min(100%,calc(58vh * var(--frame-ar,1)));max-width:min(100%,1100px)!important;max-height:100%;margin:0}
 .screen-view .public-question .case-file{width:min(100%,1180px);max-height:100%;min-height:0;padding:clamp(18px,3vw,40px);overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.screen-view .public-question .buzz-callout{flex:0 0 auto;width:min(100%,760px);margin:0 auto;padding:clamp(10px,1.4vh,18px) clamp(14px,2vw,28px);gap:clamp(10px,1.4vw,18px)}
+.screen-view .public-question .buzz-mark{flex-basis:clamp(42px,5vh,58px);width:clamp(42px,5vh,58px);height:clamp(42px,5vh,58px);font-size:clamp(12px,1.1vw,16px)}
+.screen-view .public-question .buzz-copy small{font-size:clamp(11px,1vw,15px)}
+.screen-view .public-question .buzz-copy strong{font-size:clamp(19px,2.5vw,36px)}
+.screen-view .public-question .buzz-now{font-size:clamp(12px,1.2vw,17px)}
 .screen-view .public-question .case-file .question{font-size:clamp(22px,3vw,48px);line-height:1.28;margin:0}
 .screen-view .public-question .answer{flex:0 0 auto;margin:0;font-size:clamp(22px,2.4vw,34px)}
 .screen-view .public-question .task-text{flex:0 0 auto;margin:0;font-size:clamp(14px,1.5vw,19px);line-height:1.35}
@@ -531,6 +543,14 @@ body.screen-view{min-height:0}
 .screen-view .public-sound{flex:1 1 auto;width:min(100%,980px);min-height:0;padding:clamp(12px,2vh,24px)}
 .screen-view .public-sound .sound-glyph{font-size:clamp(54px,9vh,100px)}
 .screen-view .secret-stage,.screen-view .idle-screen{flex:1 1 auto;min-height:0;padding:12px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+
+@media(prefers-reduced-motion:no-preference){
+  .buzz-btn.is-live{animation:buzzer-ready 1.05s ease-in-out infinite}
+  .buzz-callout.is-new{animation:buzzer-lock-in .62s cubic-bezier(.2,.8,.25,1) both}
+  @keyframes buzzer-ready{0%,100%{transform:scale(1);box-shadow:0 18px 50px #0007}50%{transform:scale(1.025);box-shadow:0 20px 58px rgba(198,255,94,.25)}}
+  @keyframes buzzer-lock-in{0%{opacity:0;transform:translateY(12px) scale(.94)}58%{opacity:1;transform:translateY(-2px) scale(1.025)}100%{opacity:1;transform:translateY(0) scale(1)}}
+}
+@media(prefers-reduced-motion:reduce){.buzz-btn.is-live{box-shadow:0 0 0 4px rgba(198,255,94,.26)}.buzz-callout.is-new{animation:none}}
 
 @media(max-width:700px){
   html.screen-view,body.screen-view{height:auto;overflow:auto}

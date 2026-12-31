@@ -13,7 +13,7 @@ const KEY = `squiz-host-${ROOM_CODE}`;
 
 let pack = null;
 let state = { view: 'home', round: 1, players: ['Игрок 1', 'Игрок 2', 'Игрок 3'].map((name) => ({ name, score: 0 })), played: [], current: null, reveal: false, hostAnswerVisible: false, hint: false, opener: 0, recipient: null, buzz: null, tried: [], resolved: false, effectApplied: false, finalStage: 0, wagers: [], finalCorrect: [], finalApplied: false };
-let history = [], selectedEdit = null, mediaCache = {}, timer = null, seconds = 30, roomPlayers = [], stateUpdatedAt = 0, hostJoined = false;
+let history = [], selectedEdit = null, mediaCache = {}, timer = null, seconds = 30, roomPlayers = [], stateUpdatedAt = 0, hostJoined = false, lastBuzzAnnouncement = null, buzzAnnouncementIsNew = false;
 
 function toast(s) { $('#toast').textContent = s; $('#toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').hidden = true; }, 4200); }
 function showHostGate() {
@@ -183,7 +183,8 @@ function question() {
   const puzzle = c.media ? `${isMeme ? '' : `<div class="image-question">${esc(prompt)}</div>`}${mediaHTML(c)}${c.media === 'audio' ? '' : `<p class="task-text">${esc(c.question)}</p>`}` : `<div class="case-file"><div class="case-label"><span>ДЕЛО № ${String(pack.cards.indexOf(c) + 1).padStart(3, '0')}</span><span>${esc(prompt)}</span></div><div class="question">«${esc(c.question)}»</div><div class="case-stamp">ОБЪЯСНИТЬ НЕВОЗМОЖНО</div></div>`;
   return header() + `<div class="question-top"><div><span class="eyebrow">Раунд 0${c.round} / ${esc(c.category)}</span><div class="question-value">${c.value}<span>очков</span>${c.secret ? '<span class="badge">Секрет</span>' : ''}</div></div><div class="timer-box"><span class="timer" id="timer">${seconds}</span><button data-action="timer">${timer ? 'Пауза' : '▶ Таймер'}</button></div></div>
   <div class="qa-layout"><section class="puzzle-panel">${puzzle}${c.choices ? `<div class="choice-row">${c.choices.map((t) => `<button data-action="pickChoice" data-choice="${esc(t)}" ${state.resolved ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>` : ''}${state.hint && c.hint ? `<div class="hint"><strong class="hint-label">Подсказка ведущему</strong>${esc(c.hint)}</div>` : ''}</section>
-  <aside class="control-panel"><span class="eyebrow">${state.resolved ? 'Есть правильный ответ' : state.buzz !== null ? 'Отвечает ' + esc(state.players[state.buzz].name) : 'Кто первым нажмёт?'}</span>
+  <aside class="control-panel"><span class="eyebrow">${state.resolved ? 'Ответ принят' : state.buzz !== null ? 'Сейчас отвечает' : 'Кто первым нажмёт?'}</span>
+  ${state.buzz !== null ? `<div class="buzz-callout ${buzzAnnouncementIsNew ? 'is-new' : ''}" role="status" aria-live="assertive"><span class="buzz-mark">01</span><span class="buzz-copy"><small>Первым нажал</small><strong>${esc(state.players[state.buzz].name)}</strong></span><span class="buzz-now">Отвечает</span></div>` : ''}
   <div class="buzzers">${state.players.map((p, i) => `<button data-action="buzz" data-i="${i}" ${state.tried.includes(i) || (c.secret && state.recipient !== i) || state.resolved ? 'disabled' : ''} class="buzzer ${state.buzz === i ? 'active' : ''}"><kbd>${i + 1}</kbd><span>${esc(p.name)}</span><b>${state.tried.includes(i) ? '✕' : state.buzz === i ? '←' : '↗'}</b></button>`).join('')}</div>
   <div class="judge-actions"><button data-action="correct" class="primary" ${state.buzz === null || state.resolved ? 'disabled' : ''}>✓ Верно <b>+${c.value}</b></button><button data-action="wrong" class="danger" ${state.buzz === null || state.resolved ? 'disabled' : ''}>✕ Мимо <b>−${c.value}</b></button></div>
   ${pack.demo ? '' : `<div class="answer-actions"><button class="reveal-btn" data-action="hostAnswer">${state.hostAnswerVisible ? 'Скрыть ответ ведущему' : 'Подсмотреть ответ · только ведущему'}</button><button class="reveal-btn" data-action="reveal">${state.reveal ? 'Скрыть ответ на табло' : 'Показать ответ на табло'}</button></div>`}${c.hint ? `<button class="reveal-btn" data-action="hint">${state.hint ? 'Скрыть подсказку ведущему' : 'Открыть подсказку ведущему'}</button>` : ''}
@@ -235,6 +236,9 @@ function publicData() {
 }
 
 function render() {
+  const buzzKey = state.view === 'question' && state.current && state.buzz !== null ? `${state.current}:${state.buzz}` : null;
+  buzzAnnouncementIsNew = !!buzzKey && buzzKey !== lastBuzzAnnouncement;
+  lastBuzzAnnouncement = buzzKey;
   $('#app').innerHTML = state.view === 'home' ? home() : state.view === 'board' ? board() : state.view === 'question' ? question() : state.view === 'final' ? finalView() : editor();
   save();
   wsSendState();
